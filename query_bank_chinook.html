@@ -1,0 +1,1418 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chinook SQL — Query Bank Esame</title>
+<style>
+  :root {
+    --bg: #0d0d0d;
+    --surface: #141414;
+    --surface2: #1a1a1a;
+    --border: #2a2a2a;
+    --orange: #f7931a;
+    --orange-dim: rgba(247,147,26,0.12);
+    --orange-dim2: rgba(247,147,26,0.06);
+    --text: #e8e8e8;
+    --text-muted: #888;
+    --text-dim: #555;
+    --green: #3ddc84;
+    --blue: #6ab4f5;
+    --purple: #c792ea;
+    --yellow: #ffd700;
+    --red: #ff6b6b;
+    --mono: 'Fira Code', 'Cascadia Code', 'JetBrains Mono', monospace;
+    --sans: 'Inter', 'Segoe UI', system-ui, sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 14px;
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+
+  /* ── Header ── */
+  .header {
+    border-bottom: 1px solid var(--border);
+    padding: 32px 40px 24px;
+    display: flex;
+    align-items: flex-end;
+    gap: 24px;
+    position: sticky;
+    top: 0;
+    background: var(--bg);
+    z-index: 100;
+  }
+  .header-logo {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--orange);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    opacity: 0.7;
+  }
+  .header h1 {
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: #fff;
+  }
+  .header h1 span { color: var(--orange); }
+  .header-sub {
+    margin-left: auto;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+
+  /* ── Layout ── */
+  .container {
+    display: grid;
+    grid-template-columns: 220px 1fr;
+    min-height: calc(100vh - 89px);
+  }
+
+  /* ── Sidebar ── */
+  .sidebar {
+    border-right: 1px solid var(--border);
+    padding: 24px 0;
+    position: sticky;
+    top: 89px;
+    height: calc(100vh - 89px);
+    overflow-y: auto;
+  }
+  .sidebar::-webkit-scrollbar { width: 4px; }
+  .sidebar::-webkit-scrollbar-thumb { background: var(--border); }
+
+  .sidebar-section {
+    padding: 8px 20px 4px;
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    margin-top: 12px;
+  }
+  .sidebar a {
+    display: block;
+    padding: 6px 20px;
+    color: var(--text-muted);
+    text-decoration: none;
+    font-size: 13px;
+    transition: all 0.15s;
+    border-left: 2px solid transparent;
+  }
+  .sidebar a:hover {
+    color: var(--orange);
+    border-left-color: var(--orange);
+    background: var(--orange-dim2);
+  }
+  .sidebar .badge {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: 10px;
+    padding: 1px 5px;
+    background: var(--orange-dim);
+    color: var(--orange);
+    border-radius: 3px;
+    margin-left: 6px;
+    vertical-align: middle;
+  }
+  .badge-green { background: rgba(61,220,132,0.1) !important; color: var(--green) !important; }
+  .badge-blue  { background: rgba(106,180,245,0.1) !important; color: var(--blue) !important; }
+  .badge-purple{ background: rgba(199,146,234,0.1) !important; color: var(--purple) !important; }
+
+  /* ── Main ── */
+  .main {
+    padding: 32px 40px 80px;
+    max-width: 900px;
+  }
+
+  /* ── Schema box ── */
+  .schema-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-bottom: 40px;
+  }
+  .table-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 12px 14px;
+  }
+  .table-card h4 {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--orange);
+    margin-bottom: 8px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--border);
+  }
+  .table-card .field {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text-muted);
+    line-height: 1.8;
+  }
+  .table-card .field .pk {
+    color: var(--yellow);
+    font-size: 9px;
+    vertical-align: middle;
+    margin-right: 2px;
+  }
+  .table-card .field .fk {
+    color: var(--blue);
+    font-size: 9px;
+    vertical-align: middle;
+    margin-right: 2px;
+  }
+
+  /* ── Section headers ── */
+  .section-title {
+    font-size: 18px;
+    font-weight: 700;
+    color: #fff;
+    margin: 48px 0 8px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .section-title .icon {
+    width: 28px;
+    height: 28px;
+    background: var(--orange-dim);
+    border: 1px solid var(--orange);
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--orange);
+    flex-shrink: 0;
+  }
+  .section-desc {
+    color: var(--text-muted);
+    font-size: 13px;
+    margin-bottom: 24px;
+  }
+
+  /* ── Query card ── */
+  .query-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    margin-bottom: 20px;
+    overflow: hidden;
+    scroll-margin-top: 120px;
+  }
+  .query-card:hover {
+    border-color: #3a3a3a;
+  }
+  .query-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 16px;
+    background: var(--surface2);
+    border-bottom: 1px solid var(--border);
+  }
+  .query-num {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--orange);
+    min-width: 28px;
+  }
+  .query-title {
+    font-weight: 600;
+    font-size: 14px;
+    color: #fff;
+    flex: 1;
+  }
+  .difficulty {
+    font-family: var(--mono);
+    font-size: 10px;
+    padding: 2px 7px;
+    border-radius: 3px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+  .diff-easy   { background: rgba(61,220,132,0.12); color: var(--green); }
+  .diff-medium { background: rgba(247,147,26,0.12);  color: var(--orange); }
+  .diff-hard   { background: rgba(255,107,107,0.12); color: var(--red); }
+
+  .query-body { padding: 16px; }
+  .query-desc {
+    color: var(--text-muted);
+    font-size: 13px;
+    margin-bottom: 14px;
+    line-height: 1.5;
+  }
+  .query-desc strong { color: var(--text); }
+
+  pre {
+    background: #0a0a0a;
+    border: 1px solid #222;
+    border-radius: 6px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    font-family: var(--mono);
+    font-size: 12.5px;
+    line-height: 1.6;
+  }
+  pre::-webkit-scrollbar { height: 4px; }
+  pre::-webkit-scrollbar-thumb { background: #333; }
+
+  /* SQL syntax highlighting */
+  .kw  { color: #c792ea; }  /* keywords */
+  .fn  { color: #82aaff; }  /* functions */
+  .str { color: #c3e88d; }  /* strings */
+  .cm  { color: #546e7a; font-style: italic; }  /* comments */
+  .op  { color: var(--orange); }  /* operators / punctuation */
+  .col { color: #e8e8e8; }  /* column names */
+  .tbl { color: #6ab4f5; }  /* table names */
+  .num { color: #f78c6c; }  /* numbers */
+
+  .query-hint {
+    margin-top: 12px;
+    padding: 10px 14px;
+    background: rgba(247,147,26,0.05);
+    border-left: 2px solid var(--orange);
+    border-radius: 0 4px 4px 0;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+  .query-hint strong { color: var(--orange); }
+
+  .expected {
+    margin-top: 10px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text-dim);
+  }
+  .expected span { color: var(--green); }
+
+  /* ── Tags ── */
+  .tags { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+  .tag {
+    font-family: var(--mono);
+    font-size: 10px;
+    padding: 2px 6px;
+    border-radius: 3px;
+    background: #1e1e1e;
+    color: var(--text-dim);
+    border: 1px solid #2a2a2a;
+  }
+
+  /* ── Exam Tips ── */
+  .tip-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px 20px;
+    margin-bottom: 16px;
+  }
+  .tip-box h4 {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--orange);
+    margin-bottom: 8px;
+  }
+  .tip-box p { color: var(--text-muted); font-size: 13px; }
+  .tip-box ul { color: var(--text-muted); font-size: 13px; padding-left: 18px; }
+  .tip-box ul li { margin-bottom: 4px; }
+
+  /* ── Anchor headings ── */
+  h2[id] { scroll-margin-top: 110px; }
+
+  /* ── Responsive ── */
+  @media (max-width: 768px) {
+    .container { grid-template-columns: 1fr; }
+    .sidebar { display: none; }
+    .main { padding: 20px; }
+    .schema-grid { grid-template-columns: 1fr 1fr; }
+    .header { padding: 20px; }
+  }
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div>
+    <div class="header-logo">PoliTo · Basi di Dati · Simulazione</div>
+    <h1>Chinook <span>SQL</span> — Query Bank</h1>
+  </div>
+  <div class="header-sub">11 tabelle · ~40 query · aggiornato 27-06-2026</div>
+</header>
+
+<div class="container">
+
+<!-- ── SIDEBAR ── -->
+<nav class="sidebar">
+  <div class="sidebar-section">Schema</div>
+  <a href="#schema">Struttura DB</a>
+
+  <div class="sidebar-section">Livello 1 — Base</div>
+  <a href="#q-select">SELECT & filtri<span class="badge">6</span></a>
+  <a href="#q-join">JOIN<span class="badge">5</span></a>
+  <a href="#q-agg">Aggregazioni<span class="badge">5</span></a>
+
+  <div class="sidebar-section">Livello 2 — Medio</div>
+  <a href="#q-having">GROUP BY / HAVING<span class="badge badge-green">5</span></a>
+  <a href="#q-subq">Subquery<span class="badge badge-green">5</span></a>
+  <a href="#q-multi">Multi-JOIN<span class="badge badge-green">4</span></a>
+
+  <div class="sidebar-section">Livello 3 — Avanzato</div>
+  <a href="#q-graph">Grafo artisti<span class="badge badge-blue">6</span></a>
+  <a href="#q-set">Insiemi<span class="badge badge-blue">3</span></a>
+  <a href="#q-window">Ranking & window<span class="badge badge-purple">4</span></a>
+
+  <div class="sidebar-section">Prep. Orale</div>
+  <a href="#q-tips">Errori comuni</a>
+  <a href="#q-oral">Domande frequenti</a>
+</nav>
+
+<!-- ── MAIN ── -->
+<main class="main">
+
+<!-- ══ SCHEMA ══ -->
+<h2 id="schema" class="section-title"><span class="icon">DB</span> Schema Chinook</h2>
+<p class="section-desc">11 tabelle. Le relazioni chiave: Artist→Album→Track→InvoiceLine→Invoice→Customer. Track ha anche Genre e MediaType. PlaylistTrack collega Playlist a Track.</p>
+
+<div class="schema-grid">
+  <div class="table-card">
+    <h4>Artist</h4>
+    <div class="field"><span class="pk">PK</span> ArtistId<br>Name</div>
+  </div>
+  <div class="table-card">
+    <h4>Album</h4>
+    <div class="field"><span class="pk">PK</span> AlbumId<br><span class="fk">FK</span> ArtistId<br>Title</div>
+  </div>
+  <div class="table-card">
+    <h4>Track</h4>
+    <div class="field"><span class="pk">PK</span> TrackId<br><span class="fk">FK</span> AlbumId<br><span class="fk">FK</span> MediaTypeId<br><span class="fk">FK</span> GenreId<br>Name, Composer<br>Milliseconds, Bytes<br>UnitPrice</div>
+  </div>
+  <div class="table-card">
+    <h4>Genre</h4>
+    <div class="field"><span class="pk">PK</span> GenreId<br>Name</div>
+  </div>
+  <div class="table-card">
+    <h4>MediaType</h4>
+    <div class="field"><span class="pk">PK</span> MediaTypeId<br>Name</div>
+  </div>
+  <div class="table-card">
+    <h4>Playlist / PlaylistTrack</h4>
+    <div class="field"><span class="pk">PK</span> PlaylistId<br>Name<br>—<br><span class="pk">PK</span> PlaylistId+TrackId</div>
+  </div>
+  <div class="table-card">
+    <h4>Invoice</h4>
+    <div class="field"><span class="pk">PK</span> InvoiceId<br><span class="fk">FK</span> CustomerId<br>InvoiceDate<br>BillingCity, Country<br>Total</div>
+  </div>
+  <div class="table-card">
+    <h4>InvoiceLine</h4>
+    <div class="field"><span class="pk">PK</span> InvoiceLineId<br><span class="fk">FK</span> InvoiceId<br><span class="fk">FK</span> TrackId<br>UnitPrice<br>Quantity</div>
+  </div>
+  <div class="table-card">
+    <h4>Customer</h4>
+    <div class="field"><span class="pk">PK</span> CustomerId<br><span class="fk">FK</span> SupportRepId<br>FirstName, LastName<br>Company, Email<br>Country, City</div>
+  </div>
+  <div class="table-card">
+    <h4>Employee</h4>
+    <div class="field"><span class="pk">PK</span> EmployeeId<br><span class="fk">FK</span> ReportsTo (self)<br>FirstName, LastName<br>Title, BirthDate<br>HireDate</div>
+  </div>
+</div>
+
+
+<!-- ══ SEZIONE 1 — SELECT & FILTRI ══ -->
+<h2 id="q-select" class="section-title"><span class="icon">01</span> SELECT & Filtri</h2>
+<p class="section-desc">Le basi: proiezione, filtraggio, ordinamento, pattern matching.</p>
+
+<div class="query-card" id="q1">
+  <div class="query-header">
+    <span class="query-num">Q01</span>
+    <span class="query-title">Tutti gli artisti in ordine alfabetico</span>
+    <span class="difficulty diff-easy">facile</span>
+  </div>
+  <div class="query-body">
+    <p class="query-desc">Recupera nome e ID di tutti gli artisti, ordinati per nome ascendente.</p>
+    <pre><span class="kw">SELECT</span> <span class="col">ArtistId</span>, <span class="col">Name</span>
+<span class="kw">FROM</span> <span class="tbl">Artist</span>
+<span class="kw">ORDER BY</span> <span class="col">Name</span> <span class="kw">ASC</span>;</pre>
+    <div class="tags"><span class="tag">SELECT</span><span class="tag">ORDER BY</span></div>
+  </div>
+</div>
+
+<div class="query-card" id="q2">
+  <div class="query-header">
+    <span class="query-num">Q02</span>
+    <span class="query-title">Track più lunghe di 5 minuti</span>
+    <span class="difficulty diff-easy">facile</span>
+  </div>
+  <div class="query-body">
+    <p class="query-desc">Milliseconds &gt; 300000 (5 min = 300s = 300000ms). Mostra nome e durata in secondi.</p>
+    <pre><span class="kw">SELECT</span> <span class="col">Name</span>, 
+       <span class="fn">ROUND</span>(<span class="col">Milliseconds</span> <span class="op">/</span> <span class="num">1000.0</span>, <span class="num">1</span>) <span class="kw">AS</span> <span class="col">DurataSecondi</span>
+<span class="kw">FROM</span> <span class="tbl">Track</span>
+<span class="kw">WHERE</span> <span class="col">Milliseconds</span> <span class="op">&gt;</span> <span class="num">300000</span>
+<span class="kw">ORDER BY</span> <span class="col">Milliseconds</span> <span class="kw">DESC</span>;</pre>
+    <div class="tags"><span class="tag">WHERE</span><span class="tag">funzioni</span><span class="tag">alias</span></div>
+  </div>
+</div>
+
+<div class="query-card" id="q3">
+  <div class="query-header">
+    <span class="query-num">Q03</span>
+    <span class="query-title">Clienti canadesi o australiani</span>
+    <span class="difficulty diff-easy">facile</span>
+  </div>
+  <div class="query-body">
+    <p class="query-desc">Filtra per paese con <strong>IN</strong>. Alternativa tipica d'esame: usare OR.</p>
+    <pre><span class="kw">SELECT</span> <span class="col">FirstName</span>, <span class="col">LastName</span>, <span class="col">Country</span>, <span class="col">Email</span>
+<span class="kw">FROM</span> <span class="tbl">Customer</span>
+<span class="kw">WHERE</span> <span class="col">Country</span> <span class="kw">IN</span> (<span class="str">'Canada'</span>, <span class="str">'Australia'</span>)
+<span class="kw">ORDER BY</span> <span class="col">Country</span>, <span class="col">LastName</span>;</pre>
+    <div class="tags"><span class="tag">WHERE IN</span><span class="tag">multi-condizione</span></div>
+  </div>
+</div>
+
+<div class="query-card" id="q4">
+  <div class="query-header">
+    <span class="query-num">Q04</span>
+    <span class="query-title">Album il cui titolo contiene "Rock"</span>
+    <span class="difficulty diff-easy">facile</span>
+  </div>
+  <div class="query-body">
+    <p class="query-desc">Pattern matching con <strong>LIKE</strong>. Il prof può chiedere varianti con NOT LIKE o REGEXP.</p>
+    <pre><span class="kw">SELECT</span> <span class="col">AlbumId</span>, <span class="col">Title</span>
+<span class="kw">FROM</span> <span class="tbl">Album</span>
+<span class="kw">WHERE</span> <span class="col">Title</span> <span class="kw">LIKE</span> <span class="str">'%Rock%'</span>
+<span class="kw">ORDER BY</span> <span class="col">Title</span>;</pre>
+    <div class="tags"><span class="tag">LIKE</span><span class="tag">pattern</span></div>
+  </div>
+</div>
+
+<div class="query-card" id="q5">
+  <div class="query-header">
+    <span class="query-num">Q05</span>
+    <span class="query-title">Paesi distinti dei clienti</span>
+    <span class="difficulty diff-easy">facile</span>
+  </div>
+  <div class="query-body">
+    <p class="query-desc"><strong>DISTINCT</strong> elimina i duplicati. Domanda tipica: quanti paesi diversi?</p>
+    <pre><span class="cm">-- Lista paesi unici</span>
+<span class="kw">SELECT DISTINCT</span> <span class="col">Country</span>
+<span class="kw">FROM</span> <span class="tbl">Customer</span>
+<span class="kw">ORDER BY</span> <span class="col">Country</span>;
+
+<span class="cm">-- Conteggio paesi unici</span>
+<span class="kw">SELECT</span> <span class="fn">COUNT</span>(<span class="kw">DISTINCT</span> <span class="col">Country</span>) <span class="kw">AS</span> <span class="col">NumPaesi</span>
+<span class="kw">FROM</span> <span class="tbl">Customer</span>;</pre>
+    <div class="tags"><span class="tag">DISTINCT</span><span class="tag">COUNT</span></div>
+  </div>
+</div>
+
+<div class="query-card" id="q6">
+  <div class="query-header">
+    <span class="query-num">Q06</span>
+    <span class="query-title">Fatture in un intervallo di date</span>
+    <span class="difficulty diff-easy">facile</span>
+  </div>
+  <div class="query-body">
+    <p class="query-desc">Filtraggio temporale con <strong>BETWEEN</strong> o confronto diretto su date.</p>
+    <pre><span class="kw">SELECT</span> <span class="col">InvoiceId</span>, <span class="col">InvoiceDate</span>, <span class="col">Total</span>
+<span class="kw">FROM</span> <span class="tbl">Invoice</span>
+<span class="kw">WHERE</span> <span class="col">InvoiceDate</span> <span class="kw">BETWEEN</span> <span class="str">'2009-01-01'</span> <span class="kw">AND</span> <span class="str">'2009-12-31'</span>
+<span class="kw">ORDER BY</span> <span class="col">InvoiceDate</span>;</pre>
+    <div class="tags"><span class="tag">BETWEEN</span><span class="tag">date</span></div>
+  </div>
+</div>
+
+
+<!-- ══ SEZIONE 2 — JOIN ══ -->
+<h2 id="q-join" class="section-title"><span class="icon">02</span> JOIN</h2>
+<p class="section-desc">Il cuore degli esami: collegare tabelle. Attenzione a INNER vs LEFT JOIN.</p>
+
+<div class="query-card" id="q7">
+  <div class="query-header">
+    <span class="query-num">Q07</span>
+    <span class="query-title">Artista → Album (JOIN base)</span>
+    <span class="difficulty diff-easy">facile</span>
+  </div>
+  <div class="query-body">
+    <p class="query-desc">INNER JOIN: restituisce solo artisti che hanno almeno un album.</p>
+    <pre><span class="kw">SELECT</span> <span class="col">ar.Name</span> <span class="kw">AS</span> <span class="col">Artista</span>, <span class="col">al.Title</span> <span class="kw">AS</span> <span class="col">Album</span>
+<span class="kw">FROM</span> <span class="tbl">Artist</span> <span class="col">ar</span>
+<span class="kw">JOIN</span> <span class="tbl">Album</span> <span class="col">al</span> <span class="kw">ON</span> <span class="col">ar.ArtistId</span> <span class="op">=</span> <span class="col">al.ArtistId</span>
+<span class="kw">ORDER BY</span> <span class="col">ar.Name</span>, <span class="col">al.Title</span>;</pre>
+    <div class="query-hint"><strong>⚠ Trappola:</strong> con LEFT JOIN si vedono anche gli artisti senza album (NULL in Title).</div>
+    <div class="tags"><span class="tag">INNER JOIN</span></div>
+  </div>
+</div>
+
+<div class="query-card" id="q8">
+  <div class="query-header">
+    <span class="query-num">Q08</span>
+    <span class="query-title">Artisti senza album (LEFT JOIN + IS NULL)</span>
+    <span class="difficulty diff-medium">medio</span>
+  </div>
+  <div class="query-body">
+    <p class="query-desc">Pattern anti-join classico: trovare entità "orfane".</p>
+    <pre><span class="kw">SELECT</span> <span class="col">ar.ArtistId</span>, <span class="col">ar.Name</span>
+<span class="kw">FROM</span> <span class="tbl">Artist</span> <span class="col">ar</span>
+<span class="kw">LEFT JOIN</span> <span class="tbl">Album</span> <span class="col">al</span> <span class="kw">ON</span> <span class="col">ar.ArtistId</span> <span class="op">=</span> <span class="col">al.ArtistId</span>
+<span class="kw">WHERE</span> <span class="col">al.AlbumId</span> <span class="kw">IS NULL</span>
+<span class="kw">ORDER BY</span> <span class="col">ar.Name</span>;</pre>
+    <div class="tags"><span class="tag">LEFT JOIN</span><span class="tag">IS NULL</span><span class="tag">anti-join</span></div>
+  </div>
+</div>
+
+<div class="query-card" id="q9">
+  <div class="query-header">
+    <span class="query-num">Q09</span>
+    <span class="query-title">Track con genere e artista</span>
+    <span class="difficulty diff-medium">medio</span>
+  </div>
+  <div class="query-body">
+    <p class="query-desc">3 JOIN in catena: Artist→Album→Track→Genre.</p>
+    <pre><span class="kw">SELECT</span> <span class="col">ar.Name</span> <span class="kw">AS</span> <span class="col">Artista</span>,
+       <span class="col">t.Name</span>  <span class="kw">AS</span> <span class="col">Brano</span>,
+       <span class="col">g.Name</span>  <span class="kw">AS</span> <span class="col">Genere</span>
+<span class="kw">FROM</span> <span class="tbl">Artist</span> <span class="col">ar</span>
+<span class="kw">JOIN</span> <span class="tbl">Album</span>  <span class="col">al</span> <span class="kw">ON</span> <span class="col">ar.ArtistId</span> <span class="op">=</span> <span class="col">al.ArtistId</span>
+<span class="kw">JOIN</span> <span class="tbl">Track</span>  <span class="col">t</span>  <span class="kw">ON</span> <span class="col">al.AlbumId</span>  <span class="op">=</span> <span class="col">t.AlbumId</span>
+<span class="kw">JOIN</span> <span class="tbl">Genre</span>  <span class="col">g</span>  <span class="kw">ON</span> <span class="col">t.GenreId</span>   <span class="op">=</span> <span class="col">g.GenreId</span>
+<span class="kw">WHERE</span> <span class="col">g.Name</span> <span class="op">=</span> <span class="str">'Rock'</span>
+<span class="kw">ORDER BY</span> <span class="col">ar.Name</span>;</pre>
+    <div class="tags"><span class="tag">multi-JOIN</span><span class="tag">catena</span></div>
+  </div>
+</div>
+
+<div class="query-card" id="q10">
+  <div class="query-header">
+    <span class="query-num">Q10</span>
+    <span class="query-title">Self-JOIN: gerarchia Employee (manager)</span>
+    <span class="difficulty diff-medium">medio</span>
+  </div>
+  <div class="query-body">
+    <p class="query-desc">Employee ha un FK su se stessa: ReportsTo → EmployeeId. Classica domanda sull'auto-join.</p>
+    <pre><span class="kw">SELECT</span> <span class="col">e.FirstName</span>, <span class="col">e.LastName</span>,
+       <span class="col">m.FirstName</span> <span class="kw">AS</span> <span class="col">ManagerFirstName</span>,
+       <span class="col">m.LastName</span>  <span class="kw">AS</span> <span class="col">ManagerLastName</span>
+<span class="kw">FROM</span> <span class="tbl">Employee</span> <span class="col">e</span>
+<span class="kw">LEFT JOIN</span> <span class="tbl">Employee</span> <span class="col">m</span> <span class="kw">ON</span> <span class="col">e.ReportsTo</span> <span class="op">=</span> <span class="col">m.EmployeeId</span>
+<span class="kw">ORDER BY</span> <span class="col">m.LastName</span>, <span class="col">e.LastName</span>;</pre>
+    <div class="query-hint"><strong>💡 Nota:</strong> LEFT JOIN perché il CEO non ha manager (ReportsTo = NULL).</div>
+    <div class="tags"><span class="tag">self-JOIN</span><span class="tag">LEFT JOIN</span><span class="tag">gerarchia</span></div>
+  </div>
+</div>
+
+<div class="query-card" id="q11">
+  <div class="query-header">
+    <span class="query-num">Q11</span>
+    <span class="query-title">Cliente + supporto + acquisti</span>
+    <span class="difficulty diff-medium">medio</span>
+  </div>
+  <div class="query-body">
+    <p class="query-desc">Customer → Employee (supporto) → Invoice. Mostra nome cliente, dipendente di supporto, totale speso.</p>
+    <pre><span class="kw">SELECT</span> <span class="col">c.FirstName</span>, <span class="col">c.LastName</span>,
+       <span class="col">e.FirstName</span> <span class="kw">AS</span> <span class="col">SupportRep</span>,
+       <span class="fn">SUM</span>(<span class="col">i.Total</span>) <span class="kw">AS</span> <span class="col">TotaleSpeso</span>
+<span class="kw">FROM</span> <span class="tbl">Customer</span> <span class="col">c</span>
+<span class="kw">JOIN</span> <span class="tbl">Employee</span> <span class="col">e</span> <span class="kw">ON</span> <span class="col">c.SupportRepId</span> <span class="op">=</span> <span class="col">e.EmployeeId</span>
+<span class="kw">JOIN</span> <span class="tbl">Invoice</span>  <span class="col">i</span> <span class="kw">ON</span> <span class="col">c.CustomerId</span>  <span class="op">=</span> <span class="col">i.CustomerId</span>
+<span class="kw">GROUP BY</span> <span class="col">c.CustomerId</span>, <span class="col">e.EmployeeId</span>
+<span class="kw">ORDER BY</span> <span class="col">TotaleSpeso</span> <span class="kw">DESC</span>;</pre>
+    <div class="tags"><span class="tag">3-JOIN</span><span class="tag">GROUP BY</span><span class="tag">SUM</span></div>
+  </div>
+</div>
+
+
+<!-- ══ SEZIONE 3 — AGGREGAZIONI ══ -->
+<h2 id="q-agg" class="section-title"><span class="icon">03</span> Aggregazioni</h2>
+<p class="section-desc">COUNT, SUM, AVG, MIN, MAX. Sempre con GROUP BY quando si aggrega su più gruppi.</p>
+
+<div class="query-card" id="q12">
+  <div class="query-header">
+    <span class="query-num">Q12</span>
+    <span class="query-title">Numero di album per artista</span>
+    <span class="difficulty diff-easy">facile</span>
+  </div>
+  <div class="query-body">
+    <p class="query-desc">Aggregazione base: COUNT + GROUP BY.</p>
+    <pre><span class="kw">SELECT</span> <span class="col">ar.Name</span>, <span class="fn">COUNT</span>(<span class="col">al.AlbumId</span>) <span class="kw">AS</span> <span class="col">NumAlbum</span>
+<span class="kw">FROM</span> <span class="tbl">Artist</span> <span class="col">ar</span>
+<span class="kw">LEFT JOIN</span> <span class="tbl">Album</span> <span class="col">al</span> <span class="kw">ON</span> <span class="col">ar.ArtistId</span> <span class="op">=</span> <span class="col">al.ArtistId</span>
+<span class="kw">GROUP BY</span> <span class="col">ar.ArtistId</span>, <span class="col">ar.Name</span>
+<span class="kw">ORDER BY</span> <span class="col">NumAlbum</span> <span class="kw">DESC</span>;</pre>
+    <div class="query-hint"><strong>💡</strong> LEFT JOIN + COUNT(al.AlbumId) → gli artisti senza album contano 0, non vengono esclusi.</div>
+    <div class="tags"><span class="tag">COUNT</span><span class="tag">GROUP BY</span></div>
+  </div>
+</div>
+
+<div class="query-card" id="q13">
+  <div class="query-header">
+    <span class="query-num">Q13</span>
+    <span class="query-title">Totale vendite per paese</span>
+    <span class="difficulty diff-easy">facile</span>
+  </div>
+  <div class="query-body">
+    <p class="query-desc">SUM del totale fatture raggruppate per BillingCountry.</p>
+    <pre><span class="kw">SELECT</span> <span class="col">BillingCountry</span>, 
+       <span class="fn">COUNT</span>(<span class="col">InvoiceId</span>)            <span class="kw">AS</span> <span class="col">NumFatture</span>,
+       <span class="fn">ROUND</span>(<span class="fn">SUM</span>(<span class="col">Total</span>), <span class="num">2</span>)       <span class="kw">AS</span> <span class="col">TotaleVendite</span>
+<span class="kw">FROM</span> <span class="tbl">Invoice</span>
+<span class="kw">GROUP BY</span> <span class="col">BillingCountry</span>
+<span class="kw">ORDER BY</span> <span class="col">TotaleVendite</span> <span class="kw">DESC</span>;</pre>
+    <div class="tags"><span class="tag">SUM</span><span class="tag">COUNT</span><span class="tag">GROUP BY</span></div>
+  </div>
+</div>
+
+<div class="query-card" id="q14">
+  <div class="query-header">
+    <span class="query-num">Q14</span>
+    <span class="query-title">Durata media track per genere</span>
+    <span class="difficulty diff-easy">facile</span>
+  </div>
+  <div class="query-body">
+    <p class="query-desc">AVG + JOIN Genre.</p>
+    <pre><span class="kw">SELECT</span> <span class="col">g.Name</span> <span class="kw">AS</span> <span class="col">Genere</span>,
+       <span class="fn">COUNT</span>(<span class="col">t.TrackId</span>)                           <span class="kw">AS</span> <span class="col">NumBrani</span>,
+       <span class="fn">ROUND</span>(<span class="fn">AVG</span>(<span class="col">t.Milliseconds</span>) <span class="op">/</span> <span class="num">1000</span>, <span class="num">1</span>)     <span class="kw">AS</span> <span class="col">DurataMediaSec</span>
+<span class="kw">FROM</span> <span class="tbl">Track</span> <span class="col">t</span>
+<span class="kw">JOIN</span> <span class="tbl">Genre</span> <span class="col">g</span> <span class="kw">ON</span> <span class="col">t.GenreId</span> <span class="op">=</span> <span class="col">g.GenreId</span>
+<span class="kw">GROUP BY</span> <span class="col">g.GenreId</span>, <span class="col">g.Name</span>
+<span class="kw">ORDER BY</span> <span class="col">DurataMediaSec</span> <span class="kw">DESC</span>;</pre>
+    <div class="tags"><span class="tag">AVG</span><span class="tag">GROUP BY</span></div>
+  </div>
+</div>
+
+<div class="query-card" id="q15">
+  <div class="query-header">
+    <span class="query-num">Q15</span>
+    <span class="query-title">Track più costosa e più economica per genere</span>
+    <span class="difficulty diff-easy">facile</span>
+  </div>
+  <div class="query-body">
+    <p class="query-desc">MIN e MAX — domanda tipica da 2 punti.</p>
+    <pre><span class="kw">SELECT</span> <span class="col">g.Name</span>,
+       <span class="fn">MIN</span>(<span class="col">t.UnitPrice</span>) <span class="kw">AS</span> <span class="col">Minimo</span>,
+       <span class="fn">MAX</span>(<span class="col">t.UnitPrice</span>) <span class="kw">AS</span> <span class="col">Massimo</span>
+<span class="kw">FROM</span> <span class="tbl">Track</span> <span class="col">t</span>
+<span class="kw">JOIN</span> <span class="tbl">Genre</span> <span class="col">g</span> <span class="kw">ON</span> <span class="col">t.GenreId</span> <span class="op">=</span> <span class="col">g.GenreId</span>
+<span class="kw">GROUP BY</span> <span class="col">g.GenreId</span>, <span class="col">g.Name</span>;</pre>
+    <div class="tags"><span class="tag">MIN</span><span class="tag">MAX</span></div>
+  </div>
+</div>
+
+<div class="query-card" id="q16">
+  <div class="query-header">
+    <span class="query-num">Q16</span>
+    <span class="query-title">Artisti con più di 10 brani venduti (totale quantità)</span>
+    <span class="difficulty diff-medium">medio</span>
+  </div>
+  <div class="query-body">
+    <p class="query-desc">Catena completa Artist→Album→Track→InvoiceLine, con SUM(Quantity).</p>
+    <pre><span class="kw">SELECT</span> <span class="col">ar.Name</span>, <span class="fn">SUM</span>(<span class="col">il.Quantity</span>) <span class="kw">AS</span> <span class="col">BraniVenduti</span>
+<span class="kw">FROM</span> <span class="tbl">Artist</span>       <span class="col">ar</span>
+<span class="kw">JOIN</span> <span class="tbl">Album</span>        <span class="col">al</span> <span class="kw">ON</span> <span class="col">ar.ArtistId</span> <span class="op">=</span> <span class="col">al.ArtistId</span>
+<span class="kw">JOIN</span> <span class="tbl">Track</span>        <span class="col">t</span>  <span class="kw">ON</span> <span class="col">al.AlbumId</span>  <span class="op">=</span> <span class="col">t.AlbumId</span>
+<span class="kw">JOIN</span> <span class="tbl">InvoiceLine</span>  <span class="col">il</span> <span class="kw">ON</span> <span class="col">t.TrackId</span>   <span class="op">=</span> <span class="col">il.TrackId</span>
+<span class="kw">GROUP BY</span> <span class="col">ar.ArtistId</span>, <span class="col">ar.Name</span>
+<span class="kw">HAVING</span> <span class="fn">SUM</span>(<span class="col">il.Quantity</span>) <span class="op">&gt;</span> <span class="num">10</span>
+<span class="kw">ORDER BY</span> <span class="col">BraniVenduti</span> <span class="kw">DESC</span>;</pre>
+    <div class="tags"><span class="tag">SUM</span><span class="tag">HAVING</span><span class="tag">4-JOIN</span></div>
+  </div>
+</div>
+
+
+<!-- ══ SEZIONE 4 — GROUP BY / HAVING ══ -->
+<h2 id="q-having" class="section-title"><span class="icon">04</span> GROUP BY / HAVING</h2>
+<p class="section-desc">HAVING filtra i gruppi DOPO l'aggregazione. WHERE non può usare funzioni aggregate.</p>
+
+<div class="query-card" id="q17">
+  <div class="query-header">
+    <span class="query-num">Q17</span>
+    <span class="query-title">Generi con più di 100 brani</span>
+    <span class="difficulty diff-easy">facile</span>
+  </div>
+  <div class="query-body">
+    <p class="query-desc">HAVING con COUNT — la distinzione WHERE vs HAVING è una delle domande orali più frequenti.</p>
+    <pre><span class="kw">SELECT</span> <span class="col">g.Name</span>, <span class="fn">COUNT</span>(<span class="col">t.TrackId</span>) <span class="kw">AS</span> <span class="col">NumBrani</span>
+<span class="kw">FROM</span> <span class="tbl">Genre</span> <span class="col">g</span>
+<span class="kw">JOIN</span> <span class="tbl">Track</span> <span class="col">t</span> <span class="kw">ON</span> <span class="col">g.GenreId</span> <span class="op">=</span> <span class="col">t.GenreId</span>
+<span class="kw">GROUP BY</span> <span class="col">g.GenreId</span>, <span class="col">g.Name</span>
+<span class="kw">HAVING</span> <span class="fn">COUNT</span>(<span class="col">t.TrackId</span>) <span class="op">&gt;</span> <span class="num">100</span>
+<span class="kw">ORDER BY</span> <span class="col">NumBrani</span> <span class="kw">DESC</span>;</pre>
+    <div class="tags"><span class="tag">HAVING</span><span class="tag">COUNT</span></div>
+  </div>
+</div>
+
+<div class="query-card" id="q18">
+  <div class="query-header">
+    <span class="query-num">Q18</span>
+    <span class="query-title">Clienti che hanno speso più di 40€ in totale</span>
+    <span class="difficulty diff-medium">medio</span>
+  </div>
+  <div class="query-body">
+    <p class="query-desc">SUM(Total) con HAVING. Combina WHERE su date e HAVING su aggregato.</p>
+    <pre><span class="kw">SELECT</span> <span class="col">c.FirstName</span>, <span class="col">c.LastName</span>,
+       <span class="fn">ROUND</span>(<span class="fn">SUM</span>(<span class="col">i.Total</span>), <span class="num">2</span>) <span class="kw">AS</span> <span class="col">TotaleSpeso</span>
+<span class="kw">FROM</span> <span class="tbl">Customer</span> <span class="col">c</span>
+<span class="kw">JOIN</span> <span class="tbl">Invoice</span>  <span class="col">i</span> <span class="kw">ON</span> <span class="col">c.CustomerId</span> <span class="op">=</span> <span class="col">i.CustomerId</span>
+<span class="kw">GROUP BY</span> <span class="col">c.CustomerId</span>
+<span class="kw">HAVING</span> <span class="fn">SUM</span>(<span class="col">i.Total</span>) <span class="op">&gt;</span> <span class="num">40</span>
+<span class="kw">ORDER BY</span> <span class="col">TotaleSpeso</span> <span class="kw">DESC</span>;</pre>
+    <div class="tags"><span class="tag">HAVING</span><span class="tag">SUM</span></div>
+  </div>
+</div>
+
+<div class="query-card" id="q19">
+  <div class="query-header">
+    <span class="query-num">Q19</span>
+    <span class="query-title">Playlist con almeno 15 brani</span>
+    <span class="difficulty diff-easy">facile</span>
+  </div>
+  <div class="query-body">
+    <pre><span class="kw">SELECT</span> <span class="col">p.Name</span>, <span class="fn">COUNT</span>(<span class="col">pt.TrackId</span>) <span class="kw">AS</span> <span class="col">NumBrani</span>
+<span class="kw">FROM</span> <span class="tbl">Playlist</span>      <span class="col">p</span>
+<span class="kw">JOIN</span> <span class="tbl">PlaylistTrack</span> <span class="col">pt</span> <span class="kw">ON</span> <span class="col">p.PlaylistId</span> <span class="op">=</span> <span class="col">pt.PlaylistId</span>
+<span class="kw">GROUP BY</span> <span class="col">p.PlaylistId</span>, <span class="col">p.Name</span>
+<span class="kw">HAVING</span> <span class="fn">COUNT</span>(<span class="col">pt.TrackId</span>) <span class="op">&gt;=</span> <span class="num">15</span>
+<span class="kw">ORDER BY</span> <span class="col">NumBrani</span> <span class="kw">DESC</span>;</pre>
+    <div class="tags"><span class="tag">HAVING</span><span class="tag">PlaylistTrack</span></div>
+  </div>
+</div>
+
+<div class="query-card" id="q20">
+  <div class="query-header">
+    <span class="query-num">Q20</span>
+    <span class="query-title">WHERE + HAVING insieme</span>
+    <span class="difficulty diff-medium">medio</span>
+  </div>
+  <div class="query-body">
+    <p class="query-desc">Artisti Rock con più di 50 brani nel genere. WHERE filtra prima del GROUP BY, HAVING dopo.</p>
+    <pre><span class="kw">SELECT</span> <span class="col">ar.Name</span>, <span class="fn">COUNT</span>(<span class="col">t.TrackId</span>) <span class="kw">AS</span> <span class="col">BraniRock</span>
+<span class="kw">FROM</span> <span class="tbl">Artist</span> <span class="col">ar</span>
+<span class="kw">JOIN</span> <span class="tbl">Album</span>  <span class="col">al</span> <span class="kw">ON</span> <span class="col">ar.ArtistId</span> <span class="op">=</span> <span class="col">al.ArtistId</span>
+<span class="kw">JOIN</span> <span class="tbl">Track</span>  <span class="col">t</span>  <span class="kw">ON</span> <span class="col">al.AlbumId</span>  <span class="op">=</span> <span class="col">t.AlbumId</span>
+<span class="kw">JOIN</span> <span class="tbl">Genre</span>  <span class="col">g</span>  <span class="kw">ON</span> <span class="col">t.GenreId</span>   <span class="op">=</span> <span class="col">g.GenreId</span>
+<span class="kw">WHERE</span> <span class="col">g.Name</span> <span class="op">=</span> <span class="str">'Rock'</span>
+<span class="kw">GROUP BY</span> <span class="col">ar.ArtistId</span>, <span class="col">ar.Name</span>
+<span class="kw">HAVING</span> <span class="fn">COUNT</span>(<span class="col">t.TrackId</span>) <span class="op">&gt;</span> <span class="num">50</span>
+<span class="kw">ORDER BY</span> <span class="col">BraniRock</span> <span class="kw">DESC</span>;</pre>
+    <div class="query-hint"><strong>Ordine esecuzione:</strong> FROM → JOIN → WHERE → GROUP BY → HAVING → SELECT → ORDER BY</div>
+    <div class="tags"><span class="tag">WHERE+HAVING</span><span class="tag">ordine SQL</span></div>
+  </div>
+</div>
+
+<div class="query-card" id="q21">
+  <div class="query-header">
+    <span class="query-num">Q21</span>
+    <span class="query-title">Artisti distinti per genere (dalla simulazione)</span>
+    <span class="difficulty diff-easy">facile</span>
+  </div>
+  <div class="query-body">
+    <p class="query-desc">Questa è esattamente Q01 del tuo test_query.py. Conta artisti con brani Rock.</p>
+    <pre><span class="cm">-- Versione "quanti artisti di quel genere" (dalla tua simulazione)</span>
+<span class="kw">SELECT</span> <span class="fn">COUNT</span>(<span class="kw">DISTINCT</span> <span class="col">a.ArtistId</span>) <span class="kw">AS</span> <span class="col">ArtistitiRock</span>
+<span class="kw">FROM</span> <span class="tbl">Artist</span> <span class="col">a</span>
+<span class="kw">JOIN</span> <span class="tbl">Album</span>  <span class="col">al</span> <span class="kw">ON</span> <span class="col">a.ArtistId</span> <span class="op">=</span> <span class="col">al.ArtistId</span>
+<span class="kw">JOIN</span> <span class="tbl">Track</span>  <span class="col">t</span>  <span class="kw">ON</span> <span class="col">al.AlbumId</span>  <span class="op">=</span> <span class="col">t.AlbumId</span>
+<span class="kw">JOIN</span> <span class="tbl">Genre</span>  <span class="col">g</span>  <span class="kw">ON</span> <span class="col">t.GenreId</span>   <span class="op">=</span> <span class="col">g.GenreId</span>
+<span class="kw">WHERE</span> <span class="col">g.Name</span> <span class="op">=</span> <span class="str">'Rock'</span>;
+
+<span class="cm">-- Con quante vendite (Q02 del tuo test)</span>
+<span class="kw">SELECT</span> <span class="fn">COUNT</span>(<span class="kw">DISTINCT</span> <span class="col">a.ArtistId</span>) <span class="kw">AS</span> <span class="col">ArtistitiRockVenduti</span>
+<span class="kw">FROM</span> <span class="tbl">Artist</span>       <span class="col">a</span>
+<span class="kw">JOIN</span> <span class="tbl">Album</span>        <span class="col">al</span> <span class="kw">ON</span> <span class="col">a.ArtistId</span>  <span class="op">=</span> <span class="col">al.ArtistId</span>
+<span class="kw">JOIN</span> <span class="tbl">Track</span>        <span class="col">t</span>  <span class="kw">ON</span> <span class="col">al.AlbumId</span>  <span class="op">=</span> <span class="col">t.AlbumId</span>
+<span class="kw">JOIN</span> <span class="tbl">Genre</span>        <span class="col">g</span>  <span class="kw">ON</span> <span class="col">t.GenreId</span>   <span class="op">=</span> <span class="col">g.GenreId</span>
+<span class="kw">JOIN</span> <span class="tbl">InvoiceLine</span>  <span class="col">il</span> <span class="kw">ON</span> <span class="col">t.TrackId</span>   <span class="op">=</span> <span class="col">il.TrackId</span>
+<span class="kw">WHERE</span> <span class="col">g.Name</span> <span class="op">=</span> <span class="str">'Rock'</span>;</pre>
+    <div class="query-hint"><strong>📌 Simulazione:</strong> Queste due query erano i tuoi test di verifica. La differenza è il JOIN con InvoiceLine.</div>
+    <div class="tags"><span class="tag">dalla simulazione</span><span class="tag">COUNT DISTINCT</span></div>
+  </div>
+</div>
+
+
+<!-- ══ SEZIONE 5 — SUBQUERY ══ -->
+<h2 id="q-subq" class="section-title"><span class="icon">05</span> Subquery</h2>
+<p class="section-desc">Subquery in WHERE, FROM (derived table), e con EXISTS/IN. Alta probabilità d'esame.</p>
+
+<div class="query-card" id="q22">
+  <div class="query-header">
+    <span class="query-num">Q22</span>
+    <span class="query-title">Track con prezzo superiore alla media</span>
+    <span class="difficulty diff-medium">medio</span>
+  </div>
+  <div class="query-body">
+    <p class="query-desc">Subquery scalare in WHERE.</p>
+    <pre><span class="kw">SELECT</span> <span class="col">Name</span>, <span class="col">UnitPrice</span>
+<span class="kw">FROM</span> <span class="tbl">Track</span>
+<span class="kw">WHERE</span> <span class="col">UnitPrice</span> <span class="op">&gt;</span> (
+    <span class="kw">SELECT</span> <span class="fn">AVG</span>(<span class="col">UnitPrice</span>) 
+    <span class="kw">FROM</span> <span class="tbl">Track</span>
+)
+<span class="kw">ORDER BY</span> <span class="col">UnitPrice</span> <span class="kw">DESC</span>;</pre>
+    <div class="tags"><span class="tag">subquery scalare</span><span class="tag">AVG</span></div>
+  </div>
+</div>
+
+<div class="query-card" id="q23">
+  <div class="query-header">
+    <span class="query-num">Q23</span>
+    <span class="query-title">Clienti che hanno comprato brani Rock (IN + subquery)</span>
+    <span class="difficulty diff-medium">medio</span>
+  </div>
+  <div class="query-body">
+    <pre><span class="kw">SELECT DISTINCT</span> <span class="col">c.FirstName</span>, <span class="col">c.LastName</span>
+<span class="kw">FROM</span> <span class="tbl">Customer</span> <span class="col">c</span>
+<span class="kw">WHERE</span> <span class="col">c.CustomerId</span> <span class="kw">IN</span> (
+    <span class="kw">SELECT</span> <span class="col">i.CustomerId</span>
+    <span class="kw">FROM</span> <span class="tbl">Invoice</span>      <span class="col">i</span>
+    <span class="kw">JOIN</span> <span class="tbl">InvoiceLine</span>  <span class="col">il</span> <span class="kw">ON</span> <span class="col">i.InvoiceId</span>  <span class="op">=</span> <span class="col">il.InvoiceId</span>
+    <span class="kw">JOIN</span> <span class="tbl">Track</span>        <span class="col">t</span>  <span class="kw">ON</span> <span class="col">il.TrackId</span>   <span class="op">=</span> <span class="col">t.TrackId</span>
+    <span class="kw">JOIN</span> <span class="tbl">Genre</span>        <span class="col">g</span>  <span class="kw">ON</span> <span class="col">t.GenreId</span>    <span class="op">=</span> <span class="col">g.GenreId</span>
+    <span class="kw">WHERE</span> <span class="col">g.Name</span> <span class="op">=</span> <span class="str">'Rock'</span>
+)
+<span class="kw">ORDER BY</span> <span class="col">c.LastName</span>;</pre>
+    <div class="tags"><span class="tag">IN subquery</span><span class="tag">correlated</span></div>
+  </div>
+</div>
+
+<div class="query-card" id="q24">
+  <div class="query-header">
+    <span class="query-num">Q24</span>
+    <span class="query-title">Artisti che non hanno mai venduto (NOT EXISTS)</span>
+    <span class="difficulty diff-hard">difficile</span>
+  </div>
+  <div class="query-body">
+    <p class="query-desc">NOT EXISTS è spesso più efficiente di NOT IN quando la subquery può restituire NULL.</p>
+    <pre><span class="kw">SELECT</span> <span class="col">ar.Name</span>
+<span class="kw">FROM</span> <span class="tbl">Artist</span> <span class="col">ar</span>
+<span class="kw">WHERE NOT EXISTS</span> (
+    <span class="kw">SELECT</span> <span class="num">1</span>
+    <span class="kw">FROM</span> <span class="tbl">Album</span>       <span class="col">al</span>
+    <span class="kw">JOIN</span> <span class="tbl">Track</span>       <span class="col">t</span>  <span class="kw">ON</span> <span class="col">al.AlbumId</span> <span class="op">=</span> <span class="col">t.AlbumId</span>
+    <span class="kw">JOIN</span> <span class="tbl">InvoiceLine</span> <span class="col">il</span> <span class="kw">ON</span> <span class="col">t.TrackId</span>  <span class="op">=</span> <span class="col">il.TrackId</span>
+    <span class="kw">WHERE</span> <span class="col">al.ArtistId</span> <span class="op">=</span> <span class="col">ar.ArtistId</span>
+)
+<span class="kw">ORDER BY</span> <span class="col">ar.Name</span>;</pre>
+    <div class="query-hint"><strong>NOT IN vs NOT EXISTS:</strong> se la subquery può restituire NULL, NOT IN restituisce 0 righe. NOT EXISTS è più sicuro.</div>
+    <div class="tags"><span class="tag">NOT EXISTS</span><span class="tag">correlated</span></div>
+  </div>
+</div>
+
+<div class="query-card" id="q25">
+  <div class="query-header">
+    <span class="query-num">Q25</span>
+    <span class="query-title">Top spender per paese (subquery correlata)</span>
+    <span class="difficulty diff-hard">difficile</span>
+  </div>
+  <div class="query-body">
+    <p class="query-desc">Per ogni paese, trova il cliente che ha speso di più. Subquery correlata classica.</p>
+    <pre><span class="kw">SELECT</span> <span class="col">c.Country</span>, <span class="col">c.FirstName</span>, <span class="col">c.LastName</span>,
+       <span class="fn">SUM</span>(<span class="col">i.Total</span>) <span class="kw">AS</span> <span class="col">TotaleSpeso</span>
+<span class="kw">FROM</span> <span class="tbl">Customer</span> <span class="col">c</span>
+<span class="kw">JOIN</span> <span class="tbl">Invoice</span>  <span class="col">i</span> <span class="kw">ON</span> <span class="col">c.CustomerId</span> <span class="op">=</span> <span class="col">i.CustomerId</span>
+<span class="kw">GROUP BY</span> <span class="col">c.Country</span>, <span class="col">c.CustomerId</span>
+<span class="kw">HAVING</span> <span class="fn">SUM</span>(<span class="col">i.Total</span>) <span class="op">=</span> (
+    <span class="kw">SELECT</span> <span class="fn">MAX</span>(<span class="fn">SUM</span>(<span class="col">i2.Total</span>))
+    <span class="kw">FROM</span> <span class="tbl">Customer</span> <span class="col">c2</span>
+    <span class="kw">JOIN</span> <span class="tbl">Invoice</span>  <span class="col">i2</span> <span class="kw">ON</span> <span class="col">c2.CustomerId</span> <span class="op">=</span> <span class="col">i2.CustomerId</span>
+    <span class="kw">WHERE</span> <span class="col">c2.Country</span> <span class="op">=</span> <span class="col">c.Country</span>
+    <span class="kw">GROUP BY</span> <span class="col">c2.CustomerId</span>
+)
+<span class="kw">ORDER BY</span> <span class="col">c.Country</span>;</pre>
+    <div class="tags"><span class="tag">subquery correlata</span><span class="tag">HAVING</span><span class="tag">MAX-SUM</span></div>
+  </div>
+</div>
+
+<div class="query-card" id="q26">
+  <div class="query-header">
+    <span class="query-num">Q26</span>
+    <span class="query-title">Derived table: fatturato medio per mese</span>
+    <span class="difficulty diff-medium">medio</span>
+  </div>
+  <div class="query-body">
+    <p class="query-desc">Subquery nel FROM (derived table / inline view).</p>
+    <pre><span class="kw">SELECT</span> <span class="fn">AVG</span>(<span class="col">sub.TotaleMensile</span>) <span class="kw">AS</span> <span class="col">MediaMensile</span>
+<span class="kw">FROM</span> (
+    <span class="kw">SELECT</span> <span class="fn">DATE_FORMAT</span>(<span class="col">InvoiceDate</span>, <span class="str">'%Y-%m'</span>) <span class="kw">AS</span> <span class="col">Mese</span>,
+           <span class="fn">SUM</span>(<span class="col">Total</span>) <span class="kw">AS</span> <span class="col">TotaleMensile</span>
+    <span class="kw">FROM</span> <span class="tbl">Invoice</span>
+    <span class="kw">GROUP BY</span> <span class="col">Mese</span>
+) <span class="kw">AS</span> <span class="col">sub</span>;</pre>
+    <div class="tags"><span class="tag">derived table</span><span class="tag">DATE_FORMAT</span></div>
+  </div>
+</div>
+
+
+<!-- ══ SEZIONE 6 — MULTI-JOIN ══ -->
+<h2 id="q-multi" class="section-title"><span class="icon">06</span> Query Multi-JOIN complesse</h2>
+<p class="section-desc">Le query più tipiche dell'esame: 4-5 tabelle, logica di business reale.</p>
+
+<div class="query-card" id="q27">
+  <div class="query-header">
+    <span class="query-num">Q27</span>
+    <span class="query-title">Popolarità artisti per genere (dalla simulazione)</span>
+    <span class="difficulty diff-medium">medio</span>
+  </div>
+  <div class="query-body">
+    <p class="query-desc">Questa è la query <code>get_artist_track</code> del tuo DAO.py. Fondamentale per il grafo.</p>
+    <pre><span class="kw">SELECT</span> <span class="col">a.ArtistId</span>, <span class="col">a.Name</span>,
+       <span class="col">i.CustomerId</span>,
+       <span class="fn">SUM</span>(<span class="col">il.Quantity</span>) <span class="kw">AS</span> <span class="col">QtVenduta</span>
+<span class="kw">FROM</span>       <span class="tbl">Artist</span>      <span class="col">a</span>
+<span class="kw">JOIN</span>       <span class="tbl">Album</span>       <span class="col">al</span>  <span class="kw">ON</span> <span class="col">a.ArtistId</span>  <span class="op">=</span> <span class="col">al.ArtistId</span>
+<span class="kw">JOIN</span>       <span class="tbl">Track</span>       <span class="col">tr</span>  <span class="kw">ON</span> <span class="col">al.AlbumId</span>  <span class="op">=</span> <span class="col">tr.AlbumId</span>
+<span class="kw">JOIN</span>       <span class="tbl">Genre</span>       <span class="col">gen</span> <span class="kw">ON</span> <span class="col">tr.GenreId</span>  <span class="op">=</span> <span class="col">gen.GenreId</span>
+<span class="kw">JOIN</span>       <span class="tbl">InvoiceLine</span> <span class="col">il</span>  <span class="kw">ON</span> <span class="col">tr.TrackId</span>  <span class="op">=</span> <span class="col">il.TrackId</span>
+<span class="kw">JOIN</span>       <span class="tbl">Invoice</span>     <span class="col">i</span>   <span class="kw">ON</span> <span class="col">il.InvoiceId</span> <span class="op">=</span> <span class="col">i.InvoiceId</span>
+<span class="kw">WHERE</span> <span class="col">gen.Name</span> <span class="op">=</span> <span class="str">'Rock'</span>
+<span class="kw">GROUP BY</span> <span class="col">a.ArtistId</span>, <span class="col">a.Name</span>, <span class="col">i.CustomerId</span>
+<span class="kw">ORDER BY</span> <span class="col">a.Name</span>;</pre>
+    <div class="query-hint"><strong>📌 Simulazione:</strong> Questa query alimenta il grafo diretto. Ogni coppia (artista, cliente) forma un arco potenziale.</div>
+    <div class="tags"><span class="tag">dalla simulazione</span><span class="tag">6-JOIN</span><span class="tag">grafo</span></div>
+  </div>
+</div>
+
+<div class="query-card" id="q28">
+  <div class="query-header">
+    <span class="query-num">Q28</span>
+    <span class="query-title">Top 10 brani più venduti</span>
+    <span class="difficulty diff-medium">medio</span>
+  </div>
+  <div class="query-body">
+    <pre><span class="kw">SELECT</span> <span class="col">t.Name</span> <span class="kw">AS</span> <span class="col">Brano</span>,
+       <span class="col">ar.Name</span> <span class="kw">AS</span> <span class="col">Artista</span>,
+       <span class="fn">SUM</span>(<span class="col">il.Quantity</span>) <span class="kw">AS</span> <span class="col">CopieVendute</span>
+<span class="kw">FROM</span> <span class="tbl">Track</span>        <span class="col">t</span>
+<span class="kw">JOIN</span> <span class="tbl">Album</span>        <span class="col">al</span> <span class="kw">ON</span> <span class="col">t.AlbumId</span>    <span class="op">=</span> <span class="col">al.AlbumId</span>
+<span class="kw">JOIN</span> <span class="tbl">Artist</span>       <span class="col">ar</span> <span class="kw">ON</span> <span class="col">al.ArtistId</span>  <span class="op">=</span> <span class="col">ar.ArtistId</span>
+<span class="kw">JOIN</span> <span class="tbl">InvoiceLine</span>  <span class="col">il</span> <span class="kw">ON</span> <span class="col">t.TrackId</span>    <span class="op">=</span> <span class="col">il.TrackId</span>
+<span class="kw">GROUP BY</span> <span class="col">t.TrackId</span>, <span class="col">t.Name</span>, <span class="col">ar.Name</span>
+<span class="kw">ORDER BY</span> <span class="col">CopieVendute</span> <span class="kw">DESC</span>
+<span class="kw">LIMIT</span> <span class="num">10</span>;</pre>
+    <div class="tags"><span class="tag">LIMIT</span><span class="tag">TOP-N</span><span class="tag">4-JOIN</span></div>
+  </div>
+</div>
+
+<div class="query-card" id="q29">
+  <div class="query-header">
+    <span class="query-num">Q29</span>
+    <span class="query-title">Revenue per dipendente di supporto</span>
+    <span class="difficulty diff-medium">medio</span>
+  </div>
+  <div class="query-body">
+    <p class="query-desc">Quante vendite ha generato ogni sales rep? Employee→Customer→Invoice.</p>
+    <pre><span class="kw">SELECT</span> <span class="col">e.FirstName</span>, <span class="col">e.LastName</span>,
+       <span class="fn">COUNT</span>(<span class="kw">DISTINCT</span> <span class="col">c.CustomerId</span>) <span class="kw">AS</span> <span class="col">NumClienti</span>,
+       <span class="fn">ROUND</span>(<span class="fn">SUM</span>(<span class="col">i.Total</span>), <span class="num">2</span>)       <span class="kw">AS</span> <span class="col">TotaleGenerato</span>
+<span class="kw">FROM</span> <span class="tbl">Employee</span> <span class="col">e</span>
+<span class="kw">JOIN</span> <span class="tbl">Customer</span> <span class="col">c</span> <span class="kw">ON</span> <span class="col">e.EmployeeId</span> <span class="op">=</span> <span class="col">c.SupportRepId</span>
+<span class="kw">JOIN</span> <span class="tbl">Invoice</span>  <span class="col">i</span> <span class="kw">ON</span> <span class="col">c.CustomerId</span> <span class="op">=</span> <span class="col">i.CustomerId</span>
+<span class="kw">GROUP BY</span> <span class="col">e.EmployeeId</span>
+<span class="kw">ORDER BY</span> <span class="col">TotaleGenerato</span> <span class="kw">DESC</span>;</pre>
+    <div class="tags"><span class="tag">3-JOIN</span><span class="tag">business logic</span></div>
+  </div>
+</div>
+
+<div class="query-card" id="q30">
+  <div class="query-header">
+    <span class="query-num">Q30</span>
+    <span class="query-title">Clienti comuni tra due artisti</span>
+    <span class="difficulty diff-hard">difficile</span>
+  </div>
+  <div class="query-body">
+    <p class="query-desc">Questa è la logica degli archi del grafo: clienti che hanno comprato da ENTRAMBI gli artisti.</p>
+    <pre><span class="cm">-- Clienti che hanno comprato sia da Led Zeppelin che da Metallica</span>
+<span class="kw">SELECT</span> <span class="col">c.CustomerId</span>, <span class="col">c.FirstName</span>, <span class="col">c.LastName</span>
+<span class="kw">FROM</span> <span class="tbl">Customer</span> <span class="col">c</span>
+<span class="kw">WHERE</span> <span class="col">c.CustomerId</span> <span class="kw">IN</span> (
+    <span class="kw">SELECT</span> <span class="col">i.CustomerId</span>
+    <span class="kw">FROM</span> <span class="tbl">Artist</span> <span class="col">ar</span>
+    <span class="kw">JOIN</span> <span class="tbl">Album</span>       <span class="col">al</span> <span class="kw">ON</span> <span class="col">ar.ArtistId</span> <span class="op">=</span> <span class="col">al.ArtistId</span>
+    <span class="kw">JOIN</span> <span class="tbl">Track</span>       <span class="col">t</span>  <span class="kw">ON</span> <span class="col">al.AlbumId</span>  <span class="op">=</span> <span class="col">t.AlbumId</span>
+    <span class="kw">JOIN</span> <span class="tbl">InvoiceLine</span> <span class="col">il</span> <span class="kw">ON</span> <span class="col">t.TrackId</span>   <span class="op">=</span> <span class="col">il.TrackId</span>
+    <span class="kw">JOIN</span> <span class="tbl">Invoice</span>     <span class="col">i</span>  <span class="kw">ON</span> <span class="col">il.InvoiceId</span> <span class="op">=</span> <span class="col">i.InvoiceId</span>
+    <span class="kw">WHERE</span> <span class="col">ar.Name</span> <span class="op">=</span> <span class="str">'Led Zeppelin'</span>
+)
+<span class="kw">AND</span> <span class="col">c.CustomerId</span> <span class="kw">IN</span> (
+    <span class="kw">SELECT</span> <span class="col">i.CustomerId</span>
+    <span class="kw">FROM</span> <span class="tbl">Artist</span> <span class="col">ar</span>
+    <span class="kw">JOIN</span> <span class="tbl">Album</span>       <span class="col">al</span> <span class="kw">ON</span> <span class="col">ar.ArtistId</span> <span class="op">=</span> <span class="col">al.ArtistId</span>
+    <span class="kw">JOIN</span> <span class="tbl">Track</span>       <span class="col">t</span>  <span class="kw">ON</span> <span class="col">al.AlbumId</span>  <span class="op">=</span> <span class="col">t.AlbumId</span>
+    <span class="kw">JOIN</span> <span class="tbl">InvoiceLine</span> <span class="col">il</span> <span class="kw">ON</span> <span class="col">t.TrackId</span>   <span class="op">=</span> <span class="col">il.TrackId</span>
+    <span class="kw">JOIN</span> <span class="tbl">Invoice</span>     <span class="col">i</span>  <span class="kw">ON</span> <span class="col">il.InvoiceId</span> <span class="op">=</span> <span class="col">i.InvoiceId</span>
+    <span class="kw">WHERE</span> <span class="col">ar.Name</span> <span class="op">=</span> <span class="str">'Metallica'</span>
+);</pre>
+    <div class="query-hint"><strong>📌 Logica grafo:</strong> Se l'intersezione non è vuota, esiste un arco tra i due artisti nel grafo diretto della simulazione.</div>
+    <div class="tags"><span class="tag">intersezione</span><span class="tag">grafo</span><span class="tag">dalla simulazione</span></div>
+  </div>
+</div>
+
+
+<!-- ══ SEZIONE 7 — QUERY GRAFO ══ -->
+<h2 id="q-graph" class="section-title"><span class="icon">07</span> Query Grafo Artisti</h2>
+<p class="section-desc">Le query che alimentano direttamente la tua applicazione Flet. Il prof potrebbe chiedere di implementarle o modificarle.</p>
+
+<div class="query-card" id="q31">
+  <div class="query-header">
+    <span class="query-num">Q31</span>
+    <span class="query-title">Nodi del grafo: tutti artisti di un genere</span>
+    <span class="difficulty diff-medium">medio</span>
+  </div>
+  <div class="query-body">
+    <p class="query-desc">Corrisponde a <code>get_vertici(genere)</code> nel DAO.</p>
+    <pre><span class="kw">SELECT DISTINCT</span> <span class="col">a.ArtistId</span>, <span class="col">a.Name</span>
+<span class="kw">FROM</span> <span class="tbl">Artist</span> <span class="col">a</span>
+<span class="kw">JOIN</span> <span class="tbl">Album</span>  <span class="col">al</span> <span class="kw">ON</span> <span class="col">a.ArtistId</span> <span class="op">=</span> <span class="col">al.ArtistId</span>
+<span class="kw">JOIN</span> <span class="tbl">Track</span>  <span class="col">t</span>  <span class="kw">ON</span> <span class="col">al.AlbumId</span>  <span class="op">=</span> <span class="col">t.AlbumId</span>
+<span class="kw">JOIN</span> <span class="tbl">Genre</span>  <span class="col">g</span>  <span class="kw">ON</span> <span class="col">t.GenreId</span>   <span class="op">=</span> <span class="col">g.GenreId</span>
+<span class="kw">WHERE</span> <span class="col">g.Name</span> <span class="op">=</span> <span class="str">'Rock'</span>
+<span class="kw">ORDER BY</span> <span class="col">a.Name</span>;</pre>
+    <div class="tags"><span class="tag">grafo-nodi</span><span class="tag">DISTINCT</span></div>
+  </div>
+</div>
+
+<div class="query-card" id="q32">
+  <div class="query-header">
+    <span class="query-num">Q32</span>
+    <span class="query-title">Popolarità artista (peso nodo)</span>
+    <span class="difficulty diff-medium">medio</span>
+  </div>
+  <div class="query-body">
+    <p class="query-desc">Totale quantità venduta per artista nel genere. Il peso dell'arco nel grafo è pop(u)+pop(v).</p>
+    <pre><span class="kw">SELECT</span> <span class="col">a.ArtistId</span>, <span class="col">a.Name</span>,
+       <span class="fn">SUM</span>(<span class="col">il.Quantity</span>) <span class="kw">AS</span> <span class="col">Popolarita</span>
+<span class="kw">FROM</span> <span class="tbl">Artist</span>       <span class="col">a</span>
+<span class="kw">JOIN</span> <span class="tbl">Album</span>        <span class="col">al</span> <span class="kw">ON</span> <span class="col">a.ArtistId</span>  <span class="op">=</span> <span class="col">al.ArtistId</span>
+<span class="kw">JOIN</span> <span class="tbl">Track</span>        <span class="col">t</span>  <span class="kw">ON</span> <span class="col">al.AlbumId</span>  <span class="op">=</span> <span class="col">t.AlbumId</span>
+<span class="kw">JOIN</span> <span class="tbl">Genre</span>        <span class="col">g</span>  <span class="kw">ON</span> <span class="col">t.GenreId</span>   <span class="op">=</span> <span class="col">g.GenreId</span>
+<span class="kw">JOIN</span> <span class="tbl">InvoiceLine</span>  <span class="col">il</span> <span class="kw">ON</span> <span class="col">t.TrackId</span>   <span class="op">=</span> <span class="col">il.TrackId</span>
+<span class="kw">WHERE</span> <span class="col">g.Name</span> <span class="op">=</span> <span class="str">'Rock'</span>
+<span class="kw">GROUP BY</span> <span class="col">a.ArtistId</span>, <span class="col">a.Name</span>
+<span class="kw">ORDER BY</span> <span class="col">Popolarita</span> <span class="kw">DESC</span>;</pre>
+    <div class="query-hint"><strong>💡 Grafo:</strong> pop(artista) = SUM(Quantity). L'arco u→v esiste se pop(u) ≥ pop(v) e clientiComuni(u,v) ≠ ∅. Peso = pop(u)+pop(v).</div>
+    <div class="tags"><span class="tag">grafo-peso</span><span class="tag">SUM</span></div>
+  </div>
+</div>
+
+<div class="query-card" id="q33">
+  <div class="query-header">
+    <span class="query-num">Q33</span>
+    <span class="query-title">Artista più influente (peso uscenti - entranti)</span>
+    <span class="difficulty diff-hard">difficile</span>
+  </div>
+  <div class="query-body">
+    <p class="query-desc">In Python il modello calcola: <code>influenza = peso_uscenti - peso_entranti</code>. In SQL è possibile ma complesso — domanda orale tipica: "come lo faresti in SQL?"</p>
+    <pre><span class="cm">-- Versione SQL (per capire la logica, non la query esatta del DAO)</span>
+<span class="cm">-- Presuppone una vista/tabella "archi" con (artista_da, artista_a, peso)</span>
+<span class="kw">WITH</span> <span class="col">ArcPops</span> <span class="kw">AS</span> (
+    <span class="kw">SELECT</span> <span class="col">a.ArtistId</span>, <span class="col">a.Name</span>,
+           <span class="fn">COALESCE</span>(<span class="fn">SUM</span>(<span class="col">il.Quantity</span>), <span class="num">0</span>) <span class="kw">AS</span> <span class="col">Pop</span>
+    <span class="kw">FROM</span> <span class="tbl">Artist</span>       <span class="col">a</span>
+    <span class="kw">JOIN</span> <span class="tbl">Album</span>        <span class="col">al</span> <span class="kw">ON</span> <span class="col">a.ArtistId</span>  <span class="op">=</span> <span class="col">al.ArtistId</span>
+    <span class="kw">JOIN</span> <span class="tbl">Track</span>        <span class="col">t</span>  <span class="kw">ON</span> <span class="col">al.AlbumId</span>  <span class="op">=</span> <span class="col">t.AlbumId</span>
+    <span class="kw">JOIN</span> <span class="tbl">Genre</span>        <span class="col">g</span>  <span class="kw">ON</span> <span class="col">t.GenreId</span>   <span class="op">=</span> <span class="col">g.GenreId</span>
+    <span class="kw">JOIN</span> <span class="tbl">InvoiceLine</span>  <span class="col">il</span> <span class="kw">ON</span> <span class="col">t.TrackId</span>   <span class="op">=</span> <span class="col">il.TrackId</span>
+    <span class="kw">WHERE</span> <span class="col">g.Name</span> <span class="op">=</span> <span class="str">'Rock'</span>
+    <span class="kw">GROUP BY</span> <span class="col">a.ArtistId</span>, <span class="col">a.Name</span>
+)
+<span class="cm">-- L'artista più "popolare" nel genere (massima pop) è quello che</span>
+<span class="cm">-- nel grafo ha più archi uscenti, quindi massima influenza</span>
+<span class="kw">SELECT</span> <span class="col">Name</span>, <span class="col">Pop</span>
+<span class="kw">FROM</span> <span class="col">ArcPops</span>
+<span class="kw">ORDER BY</span> <span class="col">Pop</span> <span class="kw">DESC</span>
+<span class="kw">LIMIT</span> <span class="num">1</span>;</pre>
+    <div class="query-hint"><strong>📌 Orale:</strong> Spiega la regola del grafo: arco u→v se pop(u)≥pop(v) E clienti comuni. L'artista più influente ha peso_uscenti - peso_entranti massimo.</div>
+    <div class="tags"><span class="tag">CTE</span><span class="tag">grafo-influenza</span><span class="tag">orale</span></div>
+  </div>
+</div>
+
+
+<!-- ══ SEZIONE 8 — INSIEMI ══ -->
+<h2 id="q-set" class="section-title"><span class="icon">08</span> Operatori Insiemistici</h2>
+<p class="section-desc">UNION, INTERSECT, EXCEPT. MySQL supporta solo UNION nativamente; INTERSECT/EXCEPT si simulano.</p>
+
+<div class="query-card" id="q34">
+  <div class="query-header">
+    <span class="query-num">Q34</span>
+    <span class="query-title">UNION: email di clienti e dipendenti</span>
+    <span class="difficulty diff-easy">facile</span>
+  </div>
+  <div class="query-body">
+    <pre><span class="kw">SELECT</span> <span class="col">Email</span>, <span class="str">'Customer'</span> <span class="kw">AS</span> <span class="col">Tipo</span>
+<span class="kw">FROM</span> <span class="tbl">Customer</span>
+<span class="kw">UNION</span>
+<span class="kw">SELECT</span> <span class="col">Email</span>, <span class="str">'Employee'</span> <span class="kw">AS</span> <span class="col">Tipo</span>
+<span class="kw">FROM</span> <span class="tbl">Employee</span>
+<span class="kw">ORDER BY</span> <span class="col">Email</span>;</pre>
+    <div class="query-hint"><strong>UNION vs UNION ALL:</strong> UNION elimina duplicati (più lento), UNION ALL li mantiene.</div>
+    <div class="tags"><span class="tag">UNION</span></div>
+  </div>
+</div>
+
+<div class="query-card" id="q35">
+  <div class="query-header">
+    <span class="query-num">Q35</span>
+    <span class="query-title">INTERSECT simulato: clienti che hanno comprato Rock E Jazz</span>
+    <span class="difficulty diff-hard">difficile</span>
+  </div>
+  <div class="query-body">
+    <p class="query-desc">MySQL non ha INTERSECT. Si simula con IN+subquery o JOIN.</p>
+    <pre><span class="cm">-- Simulazione INTERSECT con IN</span>
+<span class="kw">SELECT DISTINCT</span> <span class="col">i.CustomerId</span>
+<span class="kw">FROM</span> <span class="tbl">Invoice</span> <span class="col">i</span>
+<span class="kw">JOIN</span> <span class="tbl">InvoiceLine</span> <span class="col">il</span> <span class="kw">ON</span> <span class="col">i.InvoiceId</span> <span class="op">=</span> <span class="col">il.InvoiceId</span>
+<span class="kw">JOIN</span> <span class="tbl">Track</span>       <span class="col">t</span>  <span class="kw">ON</span> <span class="col">il.TrackId</span>  <span class="op">=</span> <span class="col">t.TrackId</span>
+<span class="kw">JOIN</span> <span class="tbl">Genre</span>       <span class="col">g</span>  <span class="kw">ON</span> <span class="col">t.GenreId</span>   <span class="op">=</span> <span class="col">g.GenreId</span>
+<span class="kw">WHERE</span> <span class="col">g.Name</span> <span class="op">=</span> <span class="str">'Rock'</span>
+<span class="kw">AND</span> <span class="col">i.CustomerId</span> <span class="kw">IN</span> (
+    <span class="kw">SELECT DISTINCT</span> <span class="col">i2.CustomerId</span>
+    <span class="kw">FROM</span> <span class="tbl">Invoice</span> <span class="col">i2</span>
+    <span class="kw">JOIN</span> <span class="tbl">InvoiceLine</span> <span class="col">il2</span> <span class="kw">ON</span> <span class="col">i2.InvoiceId</span> <span class="op">=</span> <span class="col">il2.InvoiceId</span>
+    <span class="kw">JOIN</span> <span class="tbl">Track</span>       <span class="col">t2</span>  <span class="kw">ON</span> <span class="col">il2.TrackId</span>  <span class="op">=</span> <span class="col">t2.TrackId</span>
+    <span class="kw">JOIN</span> <span class="tbl">Genre</span>       <span class="col">g2</span>  <span class="kw">ON</span> <span class="col">t2.GenreId</span>   <span class="op">=</span> <span class="col">g2.GenreId</span>
+    <span class="kw">WHERE</span> <span class="col">g2.Name</span> <span class="op">=</span> <span class="str">'Jazz'</span>
+);</pre>
+    <div class="tags"><span class="tag">INTERSECT simulato</span><span class="tag">MySQL</span></div>
+  </div>
+</div>
+
+<div class="query-card" id="q36">
+  <div class="query-header">
+    <span class="query-num">Q36</span>
+    <span class="query-title">EXCEPT simulato: artisti Rock mai comprati da italiani</span>
+    <span class="difficulty diff-hard">difficile</span>
+  </div>
+  <div class="query-body">
+    <pre><span class="kw">SELECT DISTINCT</span> <span class="col">ar.Name</span>
+<span class="kw">FROM</span> <span class="tbl">Artist</span> <span class="col">ar</span>
+<span class="kw">JOIN</span> <span class="tbl">Album</span>  <span class="col">al</span> <span class="kw">ON</span> <span class="col">ar.ArtistId</span> <span class="op">=</span> <span class="col">al.ArtistId</span>
+<span class="kw">JOIN</span> <span class="tbl">Track</span>  <span class="col">t</span>  <span class="kw">ON</span> <span class="col">al.AlbumId</span>  <span class="op">=</span> <span class="col">t.AlbumId</span>
+<span class="kw">JOIN</span> <span class="tbl">Genre</span>  <span class="col">g</span>  <span class="kw">ON</span> <span class="col">t.GenreId</span>   <span class="op">=</span> <span class="col">g.GenreId</span>
+<span class="kw">WHERE</span> <span class="col">g.Name</span> <span class="op">=</span> <span class="str">'Rock'</span>
+<span class="kw">AND</span> <span class="col">ar.ArtistId</span> <span class="kw">NOT IN</span> (
+    <span class="kw">SELECT DISTINCT</span> <span class="col">ar2.ArtistId</span>
+    <span class="kw">FROM</span> <span class="tbl">Artist</span>       <span class="col">ar2</span>
+    <span class="kw">JOIN</span> <span class="tbl">Album</span>        <span class="col">al2</span> <span class="kw">ON</span> <span class="col">ar2.ArtistId</span>  <span class="op">=</span> <span class="col">al2.ArtistId</span>
+    <span class="kw">JOIN</span> <span class="tbl">Track</span>        <span class="col">t2</span>  <span class="kw">ON</span> <span class="col">al2.AlbumId</span>  <span class="op">=</span> <span class="col">t2.AlbumId</span>
+    <span class="kw">JOIN</span> <span class="tbl">InvoiceLine</span>  <span class="col">il</span>  <span class="kw">ON</span> <span class="col">t2.TrackId</span>   <span class="op">=</span> <span class="col">il.TrackId</span>
+    <span class="kw">JOIN</span> <span class="tbl">Invoice</span>      <span class="col">i</span>   <span class="kw">ON</span> <span class="col">il.InvoiceId</span> <span class="op">=</span> <span class="col">i.InvoiceId</span>
+    <span class="kw">JOIN</span> <span class="tbl">Customer</span>     <span class="col">c</span>   <span class="kw">ON</span> <span class="col">i.CustomerId</span> <span class="op">=</span> <span class="col">c.CustomerId</span>
+    <span class="kw">WHERE</span> <span class="col">c.Country</span> <span class="op">=</span> <span class="str">'Italy'</span>
+);</pre>
+    <div class="tags"><span class="tag">EXCEPT simulato</span><span class="tag">NOT IN</span></div>
+  </div>
+</div>
+
+
+<!-- ══ SEZIONE 9 — WINDOW FUNCTIONS ══ -->
+<h2 id="q-window" class="section-title"><span class="icon">09</span> Ranking & Window Functions</h2>
+<p class="section-desc">MySQL 8+ supporta ROW_NUMBER, RANK, DENSE_RANK, LAG, LEAD. Alta probabilità nelle domande avanzate.</p>
+
+<div class="query-card" id="q37">
+  <div class="query-header">
+    <span class="query-num">Q37</span>
+    <span class="query-title">Ranking artisti per vendite (RANK)</span>
+    <span class="difficulty diff-medium">medio</span>
+  </div>
+  <div class="query-body">
+    <pre><span class="kw">SELECT</span> <span class="col">ar.Name</span>,
+       <span class="fn">SUM</span>(<span class="col">il.Quantity</span>) <span class="kw">AS</span> <span class="col">TotVendute</span>,
+       <span class="fn">RANK</span>() <span class="kw">OVER</span> (<span class="kw">ORDER BY</span> <span class="fn">SUM</span>(<span class="col">il.Quantity</span>) <span class="kw">DESC</span>) <span class="kw">AS</span> <span class="col">Posizione</span>
+<span class="kw">FROM</span> <span class="tbl">Artist</span>       <span class="col">ar</span>
+<span class="kw">JOIN</span> <span class="tbl">Album</span>        <span class="col">al</span> <span class="kw">ON</span> <span class="col">ar.ArtistId</span> <span class="op">=</span> <span class="col">al.ArtistId</span>
+<span class="kw">JOIN</span> <span class="tbl">Track</span>        <span class="col">t</span>  <span class="kw">ON</span> <span class="col">al.AlbumId</span>  <span class="op">=</span> <span class="col">t.AlbumId</span>
+<span class="kw">JOIN</span> <span class="tbl">InvoiceLine</span>  <span class="col">il</span> <span class="kw">ON</span> <span class="col">t.TrackId</span>   <span class="op">=</span> <span class="col">il.TrackId</span>
+<span class="kw">GROUP BY</span> <span class="col">ar.ArtistId</span>, <span class="col">ar.Name</span>
+<span class="kw">ORDER BY</span> <span class="col">Posizione</span>;</pre>
+    <div class="tags"><span class="tag">RANK()</span><span class="tag">OVER</span><span class="tag">window</span></div>
+  </div>
+</div>
+
+<div class="query-card" id="q38">
+  <div class="query-header">
+    <span class="query-num">Q38</span>
+    <span class="query-title">Top 1 artista per genere (RANK + partizione)</span>
+    <span class="difficulty diff-hard">difficile</span>
+  </div>
+  <div class="query-body">
+    <p class="query-desc">PARTITION BY genere: rank separato per ogni genere. Poi filtra rank=1.</p>
+    <pre><span class="kw">SELECT</span> <span class="col">Genere</span>, <span class="col">Artista</span>, <span class="col">TotVendute</span>
+<span class="kw">FROM</span> (
+    <span class="kw">SELECT</span> <span class="col">g.Name</span>  <span class="kw">AS</span> <span class="col">Genere</span>,
+           <span class="col">ar.Name</span> <span class="kw">AS</span> <span class="col">Artista</span>,
+           <span class="fn">SUM</span>(<span class="col">il.Quantity</span>) <span class="kw">AS</span> <span class="col">TotVendute</span>,
+           <span class="fn">RANK</span>() <span class="kw">OVER</span> (
+               <span class="kw">PARTITION BY</span> <span class="col">g.GenreId</span>
+               <span class="kw">ORDER BY</span> <span class="fn">SUM</span>(<span class="col">il.Quantity</span>) <span class="kw">DESC</span>
+           ) <span class="kw">AS</span> <span class="col">rk</span>
+    <span class="kw">FROM</span> <span class="tbl">Artist</span>       <span class="col">ar</span>
+    <span class="kw">JOIN</span> <span class="tbl">Album</span>        <span class="col">al</span> <span class="kw">ON</span> <span class="col">ar.ArtistId</span> <span class="op">=</span> <span class="col">al.ArtistId</span>
+    <span class="kw">JOIN</span> <span class="tbl">Track</span>        <span class="col">t</span>  <span class="kw">ON</span> <span class="col">al.AlbumId</span>  <span class="op">=</span> <span class="col">t.AlbumId</span>
+    <span class="kw">JOIN</span> <span class="tbl">Genre</span>        <span class="col">g</span>  <span class="kw">ON</span> <span class="col">t.GenreId</span>   <span class="op">=</span> <span class="col">g.GenreId</span>
+    <span class="kw">JOIN</span> <span class="tbl">InvoiceLine</span>  <span class="col">il</span> <span class="kw">ON</span> <span class="col">t.TrackId</span>   <span class="op">=</span> <span class="col">il.TrackId</span>
+    <span class="kw">GROUP BY</span> <span class="col">g.GenreId</span>, <span class="col">g.Name</span>, <span class="col">ar.ArtistId</span>, <span class="col">ar.Name</span>
+) <span class="kw">AS</span> <span class="col">ranked</span>
+<span class="kw">WHERE</span> <span class="col">rk</span> <span class="op">=</span> <span class="num">1</span>
+<span class="kw">ORDER BY</span> <span class="col">Genere</span>;</pre>
+    <div class="query-hint"><strong>RANK vs DENSE_RANK:</strong> RANK salta numeri dopo ex-aequo (1,2,2,4). DENSE_RANK no (1,2,2,3).</div>
+    <div class="tags"><span class="tag">PARTITION BY</span><span class="tag">RANK</span><span class="tag">top-N per gruppo</span></div>
+  </div>
+</div>
+
+<div class="query-card" id="q39">
+  <div class="query-header">
+    <span class="query-num">Q39</span>
+    <span class="query-title">Variazione mensile fatturato (LAG)</span>
+    <span class="difficulty diff-hard">difficile</span>
+  </div>
+  <div class="query-body">
+    <pre><span class="kw">WITH</span> <span class="col">Mensile</span> <span class="kw">AS</span> (
+    <span class="kw">SELECT</span> <span class="fn">DATE_FORMAT</span>(<span class="col">InvoiceDate</span>, <span class="str">'%Y-%m'</span>) <span class="kw">AS</span> <span class="col">Mese</span>,
+           <span class="fn">SUM</span>(<span class="col">Total</span>) <span class="kw">AS</span> <span class="col">TotMese</span>
+    <span class="kw">FROM</span> <span class="tbl">Invoice</span>
+    <span class="kw">GROUP BY</span> <span class="col">Mese</span>
+)
+<span class="kw">SELECT</span> <span class="col">Mese</span>, <span class="col">TotMese</span>,
+       <span class="fn">LAG</span>(<span class="col">TotMese</span>) <span class="kw">OVER</span> (<span class="kw">ORDER BY</span> <span class="col">Mese</span>) <span class="kw">AS</span> <span class="col">MesePrecedente</span>,
+       <span class="fn">ROUND</span>(<span class="col">TotMese</span> <span class="op">-</span> <span class="fn">LAG</span>(<span class="col">TotMese</span>) <span class="kw">OVER</span> (<span class="kw">ORDER BY</span> <span class="col">Mese</span>), <span class="num">2</span>) <span class="kw">AS</span> <span class="col">Variazione</span>
+<span class="kw">FROM</span> <span class="col">Mensile</span>
+<span class="kw">ORDER BY</span> <span class="col">Mese</span>;</pre>
+    <div class="tags"><span class="tag">LAG</span><span class="tag">CTE</span><span class="tag">time series</span></div>
+  </div>
+</div>
+
+<div class="query-card" id="q40">
+  <div class="query-header">
+    <span class="query-num">Q40</span>
+    <span class="query-title">Running total vendite</span>
+    <span class="difficulty diff-medium">medio</span>
+  </div>
+  <div class="query-body">
+    <pre><span class="kw">SELECT</span> <span class="fn">DATE_FORMAT</span>(<span class="col">InvoiceDate</span>, <span class="str">'%Y-%m'</span>) <span class="kw">AS</span> <span class="col">Mese</span>,
+       <span class="fn">SUM</span>(<span class="col">Total</span>) <span class="kw">AS</span> <span class="col">TotMese</span>,
+       <span class="fn">SUM</span>(<span class="fn">SUM</span>(<span class="col">Total</span>)) <span class="kw">OVER</span> (<span class="kw">ORDER BY</span> <span class="fn">DATE_FORMAT</span>(<span class="col">InvoiceDate</span>,<span class="str">'%Y-%m'</span>)) <span class="kw">AS</span> <span class="col">CumulativoTotale</span>
+<span class="kw">FROM</span> <span class="tbl">Invoice</span>
+<span class="kw">GROUP BY</span> <span class="fn">DATE_FORMAT</span>(<span class="col">InvoiceDate</span>, <span class="str">'%Y-%m'</span>)
+<span class="kw">ORDER BY</span> <span class="col">Mese</span>;</pre>
+    <div class="tags"><span class="tag">SUM OVER</span><span class="tag">running total</span><span class="tag">window</span></div>
+  </div>
+</div>
+
+
+<!-- ══ SEZIONE 10 — ERRORI COMUNI & ORALE ══ -->
+<h2 id="q-tips" class="section-title"><span class="icon">10</span> Errori Comuni</h2>
+
+<div class="tip-box">
+  <h4>❌ WHERE con funzione aggregata</h4>
+  <p>Non puoi usare COUNT/SUM/AVG in WHERE. Usa HAVING dopo GROUP BY.</p>
+  <pre style="margin-top:8px"><span class="cm">-- SBAGLIATO</span>
+<span class="kw">WHERE</span> <span class="fn">COUNT</span>(<span class="col">AlbumId</span>) <span class="op">&gt;</span> <span class="num">5</span>
+
+<span class="cm">-- GIUSTO</span>
+<span class="kw">GROUP BY</span> <span class="col">ArtistId</span>
+<span class="kw">HAVING</span> <span class="fn">COUNT</span>(<span class="col">AlbumId</span>) <span class="op">&gt;</span> <span class="num">5</span></pre>
+</div>
+
+<div class="tip-box">
+  <h4>❌ COUNT(*) vs COUNT(colonna)</h4>
+  <p>COUNT(*) conta tutte le righe inclusi i NULL. COUNT(col) conta solo i valori non-NULL.</p>
+  <pre style="margin-top:8px"><span class="kw">SELECT</span> <span class="fn">COUNT</span>(<span class="op">*</span>)            <span class="cm">-- conta tutte le righe</span>
+<span class="kw">SELECT</span> <span class="fn">COUNT</span>(<span class="col">Composer</span>)    <span class="cm">-- esclude le track senza compositore</span></pre>
+</div>
+
+<div class="tip-box">
+  <h4>❌ NOT IN con NULL in subquery</h4>
+  <p>Se la subquery restituisce anche NULL, NOT IN restituisce sempre FALSE (0 righe). Preferire NOT EXISTS.</p>
+</div>
+
+<div class="tip-box">
+  <h4>❌ GROUP BY incompleto</h4>
+  <p>In MySQL strict mode, tutte le colonne nel SELECT non aggregate devono essere nel GROUP BY.</p>
+  <pre style="margin-top:8px"><span class="cm">-- SBAGLIATO (strict mode)</span>
+<span class="kw">SELECT</span> <span class="col">ArtistId</span>, <span class="col">Name</span>, <span class="fn">COUNT</span>(<span class="col">AlbumId</span>)
+<span class="kw">FROM</span> <span class="tbl">Album</span> <span class="kw">GROUP BY</span> <span class="col">ArtistId</span>
+
+<span class="cm">-- GIUSTO</span>
+<span class="kw">GROUP BY</span> <span class="col">ArtistId</span>, <span class="col">Name</span></pre>
+</div>
+
+<div class="tip-box">
+  <h4>❌ DISTINCT vs GROUP BY</h4>
+  <p>SELECT DISTINCT e GROUP BY (senza aggregati) sono equivalenti, ma GROUP BY è necessario appena aggiungi COUNT/SUM.</p>
+</div>
+
+
+<h2 id="q-oral" class="section-title"><span class="icon">11</span> Domande Orali Frequenti</h2>
+
+<div class="tip-box">
+  <h4>📋 Lista domande tipiche Chinook</h4>
+  <ul>
+    <li>Qual è la differenza tra INNER JOIN e LEFT JOIN? Quando usi l'uno o l'altro?</li>
+    <li>Spiega l'ordine di esecuzione SQL: FROM→JOIN→WHERE→GROUP BY→HAVING→SELECT→ORDER BY→LIMIT</li>
+    <li>Perché non puoi usare un alias definito in SELECT dentro la WHERE della stessa query?</li>
+    <li>Come simuleresti INTERSECT e EXCEPT in MySQL?</li>
+    <li>Qual è la differenza tra RANK(), DENSE_RANK() e ROW_NUMBER()?</li>
+    <li>Cosa fa PARTITION BY in una window function?</li>
+    <li>Quando usi una subquery correlata vs una subquery non correlata?</li>
+    <li>Perché nel grafo della simulazione usiamo un DiGraph e non un Graph?</li>
+    <li>Come funziona la regola degli archi nel grafo? (pop(u)≥pop(v) + clienti comuni)</li>
+    <li>Cosa calcola l'"influenza" di un artista? (peso_uscenti − peso_entranti)</li>
+    <li>Perché nella query <code>get_vertici</code> usi DISTINCT? Cosa succede senza?</li>
+    <li>Qual è la complessità della costruzione del grafo in Python? (O(n²) per gli archi)</li>
+  </ul>
+</div>
+
+<div class="tip-box">
+  <h4>🔑 Relazioni chiave da memorizzare</h4>
+  <ul>
+    <li><strong>Artist → Album:</strong> 1:N — un artista ha N album</li>
+    <li><strong>Album → Track:</strong> 1:N — un album ha N brani</li>
+    <li><strong>Track → Genre:</strong> N:1 — ogni brano ha un genere</li>
+    <li><strong>Track → MediaType:</strong> N:1 — ogni brano ha un formato</li>
+    <li><strong>Invoice → Customer:</strong> N:1 — ogni fattura appartiene a un cliente</li>
+    <li><strong>InvoiceLine → Invoice:</strong> N:1 — ogni riga fattura appartiene a una fattura</li>
+    <li><strong>InvoiceLine → Track:</strong> N:1 — ogni riga fattura è un brano</li>
+    <li><strong>Customer → Employee:</strong> N:1 — ogni cliente ha un supporto (SupportRepId)</li>
+    <li><strong>Employee → Employee:</strong> N:1 self-FK — ReportsTo (gerarchia)</li>
+    <li><strong>PlaylistTrack:</strong> tabella ponte M:N tra Playlist e Track</li>
+  </ul>
+</div>
+
+</main>
+</div>
+
+<script>
+// Highlight current section in sidebar
+const links = document.querySelectorAll('.sidebar a');
+const sections = document.querySelectorAll('h2[id]');
+
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      links.forEach(l => l.style.color = '');
+      const active = document.querySelector(`.sidebar a[href="#${entry.target.id}"]`);
+      if (active) {
+        active.style.color = 'var(--orange)';
+        active.style.borderLeftColor = 'var(--orange)';
+      }
+    }
+  });
+}, { rootMargin: '-100px 0px -60% 0px' });
+
+sections.forEach(s => observer.observe(s));
+</script>
+</body>
+</html>
